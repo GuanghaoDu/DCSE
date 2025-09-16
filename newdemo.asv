@@ -1,0 +1,93 @@
+clear;
+
+addpath(genpath('Dataset/'));
+dataDirectory = 'Dataset/';
+resultDirectory = 'Results/';
+
+dataName = {  'BBC','BBCSport', '20NewsGroups', 'HW2sources','UCI','ORL'};
+numberOfDatasets = length(dataName);
+
+for objectDataset = 1 : 1
+    
+    options = [];
+    options.WeightMode = 'HeatKernel';
+    options.tt = 10;
+    options.NormWeight = 'NCW';
+    options.k = 5;
+    options.KernelType = 'Gaussian';
+    options.maxIter = 50;
+    options.alpha = [1 10];
+    layers = [100 50];
+    
+    odata = objectDataset;
+    formatData = [dataDirectory, cell2mat(dataName(odata))];
+    load(formatData);
+    fprintf('Performing on dataset: %s\n', cell2mat(dataName(odata)));
+    
+    %normalize dataset
+%      data=X;
+    numberOfView = numel(data);
+    for i = 1 : numberOfView
+%         data{i} = NormalizeData1(data{i}, 2);
+%         data{i} = mapstd(data{i},0,1);
+       [data{i}]=NormalizeData(data{i});
+%         data{i}=data{i}';   
+    end
+    gt=truelabel{1}';
+%       gt=Y;
+
+%  beta = 1;
+ gamma = 1;
+%  lambda = 1;
+ param1 = [0.001,0.01,0.1,1,10,100];
+ param2 = [0.001,0.01,0.1,1,10,100];
+ param3 = [0.001,0.01,0.1,1,10,100];
+for i = param1
+      lambda=i;
+  for ii=param2
+%   lambda = ii;
+  beta = ii;  
+  %gamma = ii;
+  %for iii=param2
+  %lambda = iii;
+  %beta = iii;  
+  %gamma = iii;
+    %for iiii=param4
+       %gamma = iiii;
+  fprintf('params:\t  lambda=%f \t beta=%f gamma=%f \n', lambda,beta,gamma);
+
+ repnum=10;
+for i=1:repnum
+       t1=clock;
+      [result,obj] =newalgo(data, options, layers, gt,lambda,beta,gamma);
+      t2=clock;
+        tempACC(i) = result(1);
+        tempNMI(i) = result(2);
+        tempPurity(i) = result(3);
+        tempFscore(i) = result(4);
+        tempPrecision(i) = result(5);
+        tempRecall(i) = result(6);
+        Time(i) = etime(t2,t1);
+        
+        ACC = [mean(tempACC),std(tempACC)];
+        NMI = [mean(tempNMI),std(tempNMI)];
+        Purity = [mean(tempPurity),std(tempPurity)];
+        Fscore = [mean(tempFscore),std(tempFscore)];
+        Precision = [mean(tempPrecision),std(tempPrecision)];
+        Recall = [mean(tempRecall),std(tempRecall)];
+        Time = [mean(Time),std(Time)]; 
+%     fprintf('ACC:%0.4f NMI:%0.4f PUR:%0.4f F:%0.4f P:%0.4f R:%0.4f time:%0.4f\n',result,time);
+
+    
+end
+    ACC = roundn(ACC,-3)
+    NMI = roundn(NMI,-3)
+    Purity = roundn(Purity,-3)
+    Fscore =roundn(Fscore,-3)
+    Precision =roundn(Precision,-3)
+    Recall =roundn(Recall,-3)
+    Time = roundn(Time,-3)
+
+  end
+end
+end
